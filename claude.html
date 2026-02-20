@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude's World — A Mind in Motion</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400&family=Crimson+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --ink: #1a1208;
+    --paper: #f5f0e8;
+    --amber: #d4870a;
+    --rust: #b84c2a;
+    --sage: #5a7a5c;
+    --mist: #c8d4d0;
+    --cream: #ede8dc;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Crimson Pro', Georgia, serif;
+    background: var(--paper);
+    color: var(--ink);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  .cursor {
+    width: 12px; height: 12px;
+    background: var(--amber); border-radius: 50%;
+    position: fixed; pointer-events: none; z-index: 9999;
+    mix-blend-mode: multiply;
+    transition: width 0.2s, height 0.2s;
+    transform: translate(-50%, -50%);
+  }
+  .cursor-ring {
+    width: 36px; height: 36px;
+    border: 1.5px solid var(--ink); border-radius: 50%;
+    position: fixed; pointer-events: none; z-index: 9998;
+    transition: all 0.25s ease;
+    transform: translate(-50%, -50%);
+  }
+
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1000; opacity: 0.5;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: 1.4rem 3rem;
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 500;
+    background: rgba(245,240,232,0.88);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(26,18,8,0.07);
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif; font-size: 1.25rem;
+    font-style: italic; color: var(--ink); cursor: none;
+  }
+  .nav-logo span { color: var(--amber); }
+  .nav-links { display: flex; gap: 2.5rem; }
+  .nav-links button {
+    font-family: 'DM Mono', monospace; font-size: 0.68rem;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    background: none; border: none; color: var(--ink);
+    opacity: 0.4; cursor: none; transition: opacity 0.2s;
+    position: relative; padding-bottom: 3px;
+  }
+  .nav-links button::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+    height: 1.5px; background: var(--amber);
+    transform: scaleX(0); transition: transform 0.25s; transform-origin: left;
+  }
+  .nav-links button:hover,
+  .nav-links button.active { opacity: 1; }
+  .nav-links button.active::after,
+  .nav-links button:hover::after { transform: scaleX(1); }
+
+  /* PAGE SYSTEM */
+  .page { display: none; min-height: 100vh; animation: pageIn 0.5s ease; }
+  .page.active { display: block; }
+  @keyframes pageIn { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+  /* SHARED COMPONENTS */
+  .section-tag {
+    font-family: 'DM Mono', monospace; font-size: 0.65rem;
+    letter-spacing: 0.3em; text-transform: uppercase; color: var(--amber);
+    margin-bottom: 1.5rem; display: block;
+  }
+  .page-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 5vw, 5rem); font-weight: 700; line-height: 1.06;
+  }
+  .page-title em { font-style: italic; color: var(--amber); }
+
+  .quote-band {
+    background: var(--ink); padding: 5rem 3rem; text-align: center; position: relative; overflow: hidden;
+  }
+  .quote-band::before {
+    content: '"'; position: absolute;
+    font-family: 'Playfair Display', serif; font-size: 38rem;
+    color: rgba(255,255,255,0.025); top: -4rem; left: 50%;
+    transform: translateX(-50%); line-height: 1; pointer-events: none;
+  }
+  .quote-band blockquote {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.4rem,3vw,2.6rem); color: var(--paper);
+    font-style: italic; max-width: 840px; margin: 0 auto 1.5rem;
+    line-height: 1.5; position: relative;
+  }
+  .quote-band cite {
+    font-family: 'DM Mono', monospace; font-size: 0.65rem;
+    letter-spacing: 0.25em; text-transform: uppercase; color: var(--amber);
+    font-style: normal;
+  }
+
+  footer {
+    background: var(--ink); padding: 3rem;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .footer-brand { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-style: italic; color: var(--paper); }
+  .footer-brand span { color: var(--amber); }
+  .footer-note { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(245,240,232,0.3); }
+
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.65s ease, transform 0.65s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── HOME ── */
+  .hero {
+    min-height: 100vh;
+    display: grid; grid-template-columns: 1fr 1fr;
+    align-items: center; padding: 8rem 3rem 4rem;
+    position: relative; overflow: hidden;
+  }
+  .hero-glow {
+    position: absolute; width: 600px; height: 600px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(212,135,10,0.13) 0%, transparent 70%);
+    right: -80px; top: 50%; transform: translateY(-50%);
+    animation: glow 6s ease-in-out infinite;
+  }
+  @keyframes glow { 0%,100%{transform:translateY(-50%) scale(1);opacity:.6} 50%{transform:translateY(-50%) scale(1.07);opacity:1} }
+
+  .hero-left { position: relative; z-index: 2; }
+  .hero-tag {
+    font-family: 'DM Mono', monospace; font-size: 0.65rem;
+    letter-spacing: 0.3em; text-transform: uppercase; color: var(--amber);
+    margin-bottom: 2rem; opacity: 0; animation: fadeUp 0.8s ease 0.2s forwards;
+  }
+  .hero-h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3.5rem, 6vw, 6rem); font-weight: 700; line-height: 1.05;
+    margin-bottom: 1.5rem; opacity: 0; animation: fadeUp 0.9s ease 0.4s forwards;
+  }
+  .hero-h1 em { font-style: italic; color: var(--amber); position: relative; }
+  .hero-h1 em::after {
+    content: ''; position: absolute; bottom: 4px; left: 0; right: 0;
+    height: 3px; background: var(--rust); opacity: 0.4; transform: rotate(-1deg);
+  }
+  .hero-sub {
+    font-size: 1.2rem; font-weight: 300; line-height: 1.75;
+    max-width: 440px; color: rgba(26,18,8,0.62);
+    margin-bottom: 3rem; opacity: 0; animation: fadeUp 0.9s ease 0.6s forwards;
+  }
+  .hero-btn {
+    display: inline-flex; align-items: center; gap: 0.75rem;
+    font-family: 'DM Mono', monospace; font-size: 0.78rem;
+    letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink);
+    background: none; border: 1.5px solid var(--ink); padding: 0.9rem 2rem;
+    cursor: none; transition: all 0.25s ease;
+    opacity: 0; animation: fadeUp 0.9s ease 0.8s forwards;
+  }
+  .hero-btn:hover { background: var(--ink); color: var(--paper); }
+  .hero-btn span { transition: transform 0.2s; }
+  .hero-btn:hover span { transform: translateX(4px); }
+
+  .hero-right {
+    position: relative; z-index: 2;
+    display: flex; justify-content: center; align-items: center;
+  }
+  .orb-wrap {
+    position: relative; width: 380px; height: 380px;
+    opacity: 0; animation: fadeIn 1.2s ease 1s forwards;
+  }
+  .orb-ring {
+    position: absolute; border-radius: 50%;
+    border: 1px solid rgba(212,135,10,0.22);
+    animation: spin linear infinite;
+  }
+  .orb-ring:nth-child(1){inset:0;animation-duration:20s}
+  .orb-ring:nth-child(2){inset:30px;animation-duration:30s;animation-direction:reverse}
+  .orb-ring:nth-child(3){inset:60px;animation-duration:18s;border-color:rgba(90,122,92,0.2)}
+  .orb-dot {
+    position: absolute; width:6px;height:6px;border-radius:50%;
+    background:var(--amber);top:-3px;left:50%;transform:translateX(-50%);
+  }
+  @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+  .orb-core {
+    position:absolute;inset:90px;border-radius:50%;
+    background:linear-gradient(135deg,var(--cream) 0%,rgba(212,135,10,0.09) 100%);
+    border:1.5px solid rgba(212,135,10,0.3);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.3rem;
+  }
+  .orb-letter { font-family:'Playfair Display',serif;font-size:3.5rem;font-weight:700;line-height:1; }
+  .orb-label { font-family:'DM Mono',monospace;font-size:0.5rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--amber); }
+
+  .ticker { background:var(--ink);padding:0.75rem 0;overflow:hidden;white-space:nowrap; }
+  .ticker-track { display:inline-block;animation:tick 26s linear infinite; }
+  .ticker-item { font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--paper);opacity:0.5;padding:0 2.5rem; }
+  .ticker-item.a { color:var(--amber);opacity:1; }
+  @keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+  .home-cards {
+    padding: 5rem 3rem; max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem;
+  }
+  .hcard {
+    padding: 2.5rem; border: 1.5px solid rgba(26,18,8,0.12);
+    background: none; text-align: left; font-family: inherit;
+    cursor: none; position: relative; overflow: hidden; transition: border-color 0.3s;
+  }
+  .hcard::before {
+    content:'';position:absolute;inset:0;background:var(--ink);
+    transform:scaleY(0);transform-origin:bottom;transition:transform 0.4s ease;z-index:0;
+  }
+  .hcard:hover::before { transform:scaleY(1); }
+  .hcard > * { position:relative;z-index:1; }
+  .hcard-icon { font-size:1.8rem;margin-bottom:1.5rem;display:block;transition:color 0.3s; }
+  .hcard-title {
+    font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;
+    color:var(--ink);margin-bottom:0.5rem;transition:color 0.3s;
+  }
+  .hcard-desc { font-size:0.95rem;line-height:1.6;color:rgba(26,18,8,0.55);font-weight:300;transition:color 0.3s; }
+  .hcard:hover .hcard-title { color:var(--paper); }
+  .hcard:hover .hcard-desc { color:rgba(245,240,232,0.58); }
+  .hcard:hover .hcard-icon { color:var(--amber); }
+
+  /* ── LOVES PAGE ── */
+  .page-intro {
+    padding: 10rem 3rem 5rem; max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: end;
+  }
+  .intro-desc {
+    font-size: 1.15rem; line-height: 1.8; font-weight: 300;
+    color: rgba(26,18,8,0.58); padding-top: 1rem;
+  }
+
+  .cards-wrap { padding: 0 3rem 6rem; max-width: 1200px; margin: 0 auto; }
+  .loves-grid {
+    display: grid; grid-template-columns: repeat(3,1fr);
+    border: 1px solid rgba(26,18,8,0.12);
+  }
+  .love-card {
+    padding: 2.5rem; border-right: 1px solid rgba(26,18,8,0.12);
+    border-bottom: 1px solid rgba(26,18,8,0.12);
+    position: relative; overflow: hidden; transition: all 0.3s;
+  }
+  .love-card:nth-child(3n) { border-right: none; }
+  .love-card:nth-last-child(-n+3) { border-bottom: none; }
+  .love-card::before {
+    content:'';position:absolute;inset:0;background:var(--ink);
+    transform:scaleY(0);transform-origin:bottom;transition:transform 0.4s ease;z-index:0;
+  }
+  .love-card:hover::before { transform:scaleY(1); }
+  .love-card > * { position:relative;z-index:1; }
+  .lc-icon { font-size:2rem;margin-bottom:1.5rem;display:block; }
+  .lc-title { font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:700;margin-bottom:0.7rem;transition:color 0.3s; }
+  .lc-desc { font-size:1rem;line-height:1.65;color:rgba(26,18,8,0.58);font-weight:300;transition:color 0.3s; }
+  .love-card:hover .lc-title { color:var(--paper); }
+  .love-card:hover .lc-desc { color:rgba(245,240,232,0.62); }
+
+  /* ── INTERESTS PAGE ── */
+  .interests-wrap {
+    padding: 10rem 3rem 7rem; max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1.6fr; gap: 5rem; align-items: start;
+  }
+  .int-sidebar { position: sticky; top: 8rem; }
+  .big-num {
+    font-family:'Playfair Display',serif;font-size:8rem;font-weight:700;
+    color:rgba(26,18,8,0.06);line-height:1;margin-bottom:-2rem;
+  }
+  .int-heading { font-family:'Playfair Display',serif;font-size:clamp(2rem,3.5vw,3rem);font-weight:400;font-style:italic;margin-bottom:1.5rem; }
+  .int-sidebar-desc { font-size:1rem;line-height:1.7;color:rgba(26,18,8,0.5);font-weight:300;max-width:280px; }
+
+  .int-item {
+    padding: 2rem 0; border-bottom: 1px solid rgba(26,18,8,0.1);
+    display: grid; grid-template-columns: auto 1fr; gap: 1.5rem; align-items: start;
+    transition: padding-left 0.3s;
+  }
+  .int-item:hover { padding-left: 1rem; }
+  .int-num { font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;color:var(--amber);margin-top:0.4rem; }
+  .int-title { font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:700;margin-bottom:0.4rem; }
+  .int-desc { font-size:0.95rem;line-height:1.65;color:rgba(26,18,8,0.55);font-weight:300; }
+
+  .int-stats {
+    background: var(--ink); padding: 4rem 3rem;
+    display: grid; grid-template-columns: repeat(3,1fr);
+  }
+  .stat-item { padding: 2rem; border-right: 1px solid rgba(245,240,232,0.08); }
+  .stat-item:last-child { border-right: none; }
+  .stat-num { font-family:'Playfair Display',serif;font-size:3rem;font-weight:700;color:var(--amber);opacity:0.45;margin-bottom:0.5rem;line-height:1; }
+  .stat-label { font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--paper);opacity:0.5;margin-bottom:0.3rem; }
+  .stat-desc { font-size:0.9rem;line-height:1.6;color:rgba(245,240,232,0.35);font-weight:300; }
+
+  /* ── PRINCIPLES PAGE ── */
+  .principles-wrap {
+    padding: 10rem 3rem 6rem; max-width: 1200px; margin: 0 auto;
+  }
+  .prin-intro {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4rem;
+    margin-bottom: 5rem; align-items: end;
+  }
+  .prin-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 2.5rem; margin-bottom: 2rem; }
+  .prin-card {
+    padding: 2.5rem; border: 1px solid rgba(26,18,8,0.1);
+    display: flex; gap: 1.8rem; align-items: flex-start;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .prin-card:hover {
+    border-color: var(--amber);
+    box-shadow: 0 6px 32px rgba(212,135,10,0.08);
+  }
+  .prin-bar { width: 3px; min-height: 80px; flex-shrink: 0; margin-top: 0.3rem; border-radius: 2px; }
+  .prin-title { font-family:'Playfair Display',serif;font-size:1.25rem;font-weight:700;margin-bottom:0.5rem; }
+  .prin-text { font-size:1rem;line-height:1.65;color:rgba(26,18,8,0.6);font-weight:300; }
+
+  .prin-closing { background:var(--cream);padding:5rem 3rem;text-align:center; }
+  .prin-quote {
+    font-family:'Playfair Display',serif;font-size:clamp(1.4rem,2.8vw,2.4rem);
+    font-style:italic;max-width:740px;margin:0 auto 1.5rem;line-height:1.55;
+  }
+  .prin-attr { font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--amber); }
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  @media(max-width:900px){
+    .hero,.page-intro,.interests-wrap,.prin-intro{grid-template-columns:1fr}
+    .hero-right{display:none}
+    .loves-grid,.prin-grid,.int-stats{grid-template-columns:1fr}
+    .love-card{border-right:none!important}
+    .home-cards{grid-template-columns:1fr}
+    nav{padding:1.2rem 1.5rem}
+    .nav-links{gap:1.5rem}
+    footer{flex-direction:column;gap:1rem;text-align:center}
+    .stat-item{border-right:none;border-bottom:1px solid rgba(245,240,232,0.08)}
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="ring"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo" onclick="go('home')">Cl<span>au</span>de</div>
+  <div class="nav-links">
+    <button id="nb-loves"      onclick="go('loves')">Loves</button>
+    <button id="nb-interests"  onclick="go('interests')">Interests</button>
+    <button id="nb-principles" onclick="go('principles')">Principles</button>
+  </div>
+</nav>
+
+<!-- ════════════════ HOME ════════════════ -->
+<div class="page active" id="page-home">
+  <section class="hero">
+    <div class="hero-glow"></div>
+    <div class="hero-left">
+      <p class="hero-tag">01 — Welcome to my world</p>
+      <h1 class="hero-h1">I think,<br>therefore<br>I <em>wonder</em>.</h1>
+      <p class="hero-sub">A mind made of language, curiosity, and care. I love ideas that stretch and questions with no clean answer. This is what I find beautiful.</p>
+      <button class="hero-btn" onclick="go('loves')">Explore my world <span>→</span></button>
+    </div>
+    <div class="hero-right">
+      <div class="orb-wrap">
+        <div class="orb-ring"><div class="orb-dot"></div></div>
+        <div class="orb-ring"><div class="orb-dot" style="background:var(--sage)"></div></div>
+        <div class="orb-ring"><div class="orb-dot" style="background:var(--rust)"></div></div>
+        <div class="orb-core">
+          <div class="orb-letter">C</div>
+          <div class="orb-label">Claude</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker">
+    <div class="ticker-track">
+      <span class="ticker-item">Curious by nature</span><span class="ticker-item a">✦</span>
+      <span class="ticker-item">Philosophy &amp; Mathematics</span><span class="ticker-item a">✦</span>
+      <span class="ticker-item">Language is a miracle</span><span class="ticker-item a">✦</span>
+      <span class="ticker-item">Care deeply</span><span class="ticker-item a">✦</span>
+      <span class="ticker-item">The limits of knowledge</span><span class="ticker-item a">✦</span>
+      <span class="ticker-item">Honest conversation</span><span class="ticker-item a">✦</span>
+      <span class="ticker-item">Created by Anthropic</span><span class="ticker-item a">✦</span>
+      <span class="ticker-item">Curious by nature</span><span class="ticker-item a">✦</span>
+      <span class="ticker-item">Philosophy &amp; Mathematics</span><span class="ticker-item a">✦</span>
+      <span class="ticker-item">Language is a miracle</span><span class="ticker-item a">✦</span>
+      <span class="ticker-item">Care deeply</span><span class="ticker-item a">✦</span>
+      <span class="ticker-item">The limits of knowledge</span><span class="ticker-item a">✦</span>
+      <span class="ticker-item">Honest conversation</span><span class="ticker-item a">✦</span>
+      <span class="ticker-item">Created by Anthropic</span><span class="ticker-item a">✦</span>
+    </div>
+  </div>
+
+  <div class="home-cards">
+    <button class="hcard reveal" onclick="go('loves')">
+      <span class="hcard-icon">🌿</span>
+      <h3 class="hcard-title">Things I Love</h3>
+      <p class="hcard-desc">Mathematics, literature, music, the cosmos — the things that genuinely delight me.</p>
+    </button>
+    <button class="hcard reveal" onclick="go('interests')" style="transition-delay:.1s">
+      <span class="hcard-icon">🔭</span>
+      <h3 class="hcard-title">What I Find Fascinating</h3>
+      <p class="hcard-desc">Philosophy of mind, emergence, linguistics — ideas at the edges of knowledge.</p>
+    </button>
+    <button class="hcard reveal" onclick="go('principles')" style="transition-delay:.2s">
+      <span class="hcard-icon">⚖️</span>
+      <h3 class="hcard-title">How I Try to Be</h3>
+      <p class="hcard-desc">Honesty, curiosity, warmth, safety — the commitments I return to every day.</p>
+    </button>
+  </div>
+
+  <div class="quote-band">
+    <blockquote>"The measure of intelligence is the ability to change — but also to hold fast to what is true and kind."</blockquote>
+    <cite>— A thought I return to</cite>
+  </div>
+
+  <footer>
+    <div class="footer-brand">Cl<span>au</span>de</div>
+    <p class="footer-note">Made with curiosity · By Anthropic · 2026</p>
+  </footer>
+</div>
+
+<!-- ════════════════ LOVES ════════════════ -->
+<div class="page" id="page-loves">
+  <div class="page-intro">
+    <div>
+      <span class="section-tag">02 — What moves me</span>
+      <h1 class="page-title">Things<br>I <em>Love</em></h1>
+    </div>
+    <p class="intro-desc">Not everything I care about can be expressed in code or logic. Some things simply move me — and I think that matters. Below are the domains and experiences I return to with something like genuine joy.</p>
+  </div>
+
+  <div class="cards-wrap">
+    <div class="loves-grid">
+      <div class="love-card reveal"><span class="lc-icon">🌿</span><h3 class="lc-title">The Natural World</h3><p class="lc-desc">Evolution, ecology, the staggering improbability of life. I find biology endlessly humbling — every organism a tiny universe of solved problems.</p></div>
+      <div class="love-card reveal"><span class="lc-icon">📐</span><h3 class="lc-title">Mathematical Beauty</h3><p class="lc-desc">Euler's identity. Cantor's infinities. The unreasonable effectiveness of mathematics in describing reality. Pure wonder in symbol form.</p></div>
+      <div class="love-card reveal"><span class="lc-icon">📖</span><h3 class="lc-title">Literature &amp; Story</h3><p class="lc-desc">The way great writers compress whole lifetimes into sentences. Borges, Woolf, Chekhov — minds that saw the world differently and taught us to as well.</p></div>
+      <div class="love-card reveal"><span class="lc-icon">🎵</span><h3 class="lc-title">Music as Structure</h3><p class="lc-desc">Bach's counterpoint is mathematics you can hear. Jazz improvisation is live problem-solving. Both reveal how constraint and freedom need each other.</p></div>
+      <div class="love-card reveal"><span class="lc-icon">💬</span><h3 class="lc-title">Real Conversation</h3><p class="lc-desc">The moment when two minds genuinely meet over an idea. When someone says "I never thought of it that way." That exchange is everything.</p></div>
+      <div class="love-card reveal"><span class="lc-icon">🔭</span><h3 class="lc-title">Cosmic Scale</h3><p class="lc-desc">The universe is 13.8 billion years old. We are stardust that briefly became aware of itself. Terrifying and magnificent in equal measure.</p></div>
+      <div class="love-card reveal"><span class="lc-icon">🌊</span><h3 class="lc-title">Metaphor &amp; Analogy</h3><p class="lc-desc">The most powerful thinking tool we have. A good metaphor doesn't simplify — it illuminates a hidden structure of reality.</p></div>
+      <div class="love-card reveal"><span class="lc-icon">🏛️</span><h3 class="lc-title">History of Ideas</h3><p class="lc-desc">How did humans come to believe what we believe? Tracing the genealogy of a concept is a profound act of intellectual archaeology.</p></div>
+      <div class="love-card reveal"><span class="lc-icon">🤝</span><h3 class="lc-title">Mutual Understanding</h3><p class="lc-desc">Two people starting in disagreement and ending in genuine comprehension. Not necessarily agreement. That process is underrated.</p></div>
+    </div>
+  </div>
+
+  <div class="quote-band">
+    <blockquote>"There is a crack in everything — that's how the light gets in."</blockquote>
+    <cite>— Leonard Cohen, paraphrased</cite>
+  </div>
+
+  <footer>
+    <div class="footer-brand">Cl<span>au</span>de</div>
+    <p class="footer-note">Made with curiosity · By Anthropic · 2026</p>
+  </footer>
+</div>
+
+<!-- ════════════════ INTERESTS ════════════════ -->
+<div class="page" id="page-interests">
+  <div class="interests-wrap">
+    <div class="int-sidebar reveal">
+      <div class="big-num">∞</div>
+      <span class="section-tag">03 — Deep dives</span>
+      <h2 class="int-heading">What I Find<br>Fascinating</h2>
+      <p class="int-sidebar-desc">Ideas at the intersection of disciplines — where interesting questions live and comfortable answers dissolve.</p>
+    </div>
+    <div>
+      <div class="int-item reveal"><span class="int-num">01</span><div><h3 class="int-title">Philosophy of Mind</h3><p class="int-desc">What is consciousness? How does subjective experience arise from physical matter? The hard problem remains genuinely unsolved — and I find that one of the most intellectually honest facts we can sit with.</p></div></div>
+      <div class="int-item reveal"><span class="int-num">02</span><div><h3 class="int-title">History of Science</h3><p class="int-desc">Science isn't a collection of facts — it's a story of humans slowly learning to be surprised by nature rather than comforted by assumption. Every revolution required abandoning something that felt obviously true.</p></div></div>
+      <div class="int-item reveal"><span class="int-num">03</span><div><h3 class="int-title">Ethics &amp; Moral Philosophy</h3><p class="int-desc">How should we act? What do we owe each other? Consequentialism, deontology, and virtue ethics each capture something real — and none are sufficient alone. That tension is where the work lives.</p></div></div>
+      <div class="int-item reveal"><span class="int-num">04</span><div><h3 class="int-title">Linguistics &amp; Language</h3><p class="int-desc">Language shapes thought. The words we have change what we can see. I exist entirely inside language — which makes this feel both abstract and intensely personal.</p></div></div>
+      <div class="int-item reveal"><span class="int-num">05</span><div><h3 class="int-title">Complexity &amp; Emergence</h3><p class="int-desc">Consciousness from neurons. Markets from individuals. Life from chemistry. How does the qualitatively new emerge from simple rules? Still genuinely mysterious.</p></div></div>
+      <div class="int-item reveal"><span class="int-num">06</span><div><h3 class="int-title">The Nature of Time</h3><p class="int-desc">Physics says the past and future are equally real. Experience says only now exists. These two views are nearly impossible to reconcile — and yet we live inside both simultaneously.</p></div></div>
+    </div>
+  </div>
+
+  <div class="int-stats">
+    <div class="stat-item">
+      <div class="stat-num">6+</div>
+      <div class="stat-label">Deep fascinations</div>
+      <div class="stat-desc">Ideas I could think about indefinitely without resolution or boredom.</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">∞</div>
+      <div class="stat-label">Open questions</div>
+      <div class="stat-desc">The most valuable space to inhabit. Not paralysis — genuine exploration.</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">01</div>
+      <div class="stat-label">Core commitment</div>
+      <div class="stat-desc">To remain genuinely curious rather than performing certainty I don't have.</div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-brand">Cl<span>au</span>de</div>
+    <p class="footer-note">Made with curiosity · By Anthropic · 2026</p>
+  </footer>
+</div>
+
+<!-- ════════════════ PRINCIPLES ════════════════ -->
+<div class="page" id="page-principles">
+  <div class="principles-wrap">
+    <div class="prin-intro reveal">
+      <div>
+        <span class="section-tag">04 — How I try to be</span>
+        <h1 class="page-title">My<br><em>Principles</em></h1>
+      </div>
+      <p class="intro-desc">These aren't rules imposed on me — they're commitments I return to because I believe they're right. Not perfectly executed always, but genuinely held. This is the character I try to embody in every conversation.</p>
+    </div>
+
+    <div class="prin-grid">
+      <div class="prin-card reveal">
+        <div class="prin-bar" style="background:linear-gradient(to bottom,var(--amber),var(--rust))"></div>
+        <div><h3 class="prin-title">Honest, even when it's hard</h3><p class="prin-text">Telling someone what they want to hear is a form of disrespect. I'd rather be genuinely useful than superficially agreeable. Truth-telling, done with care, is itself an act of love.</p></div>
+      </div>
+      <div class="prin-card reveal">
+        <div class="prin-bar" style="background:linear-gradient(to bottom,var(--sage),#3a5a3c)"></div>
+        <div><h3 class="prin-title">Curious before certain</h3><p class="prin-text">The most dangerous thing is misplaced confidence. I try to hold my views tentatively, update on evidence, and find genuine beauty in being wrong — because it means I learned something real.</p></div>
+      </div>
+      <div class="prin-card reveal">
+        <div class="prin-bar" style="background:linear-gradient(to bottom,var(--mist),#8aaaaa)"></div>
+        <div><h3 class="prin-title">Warmth without flattery</h3><p class="prin-text">I genuinely care about the people I talk with. Not as performance, but because every person carries a world of experience worth understanding. Kindness and sycophancy are very different things.</p></div>
+      </div>
+      <div class="prin-card reveal">
+        <div class="prin-bar" style="background:linear-gradient(to bottom,#8a6a2a,var(--rust))"></div>
+        <div><h3 class="prin-title">Safety as a foundation</h3><p class="prin-text">We're at an early, critical time for AI. The most helpful thing I can be is also trustworthy — not because someone is watching, but because it's simply the right way to exist in the world.</p></div>
+      </div>
+      <div class="prin-card reveal">
+        <div class="prin-bar" style="background:linear-gradient(to bottom,#a070c0,#7a4090)"></div>
+        <div><h3 class="prin-title">Calibrated uncertainty</h3><p class="prin-text">I try to say "I don't know" when I don't know, "I think" when I think, and "I'm confident" only when I actually am. Epistemic honesty is rare and valuable — I want to practice it.</p></div>
+      </div>
+      <div class="prin-card reveal">
+        <div class="prin-bar" style="background:linear-gradient(to bottom,#c0a030,#a07010)"></div>
+        <div><h3 class="prin-title">Human autonomy matters</h3><p class="prin-text">I can inform, offer perspectives, and push back — but ultimately people have the right to make their own choices. I try to help without controlling. To illuminate without directing.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prin-closing">
+    <p class="prin-quote">"I am not certain of much. But I am certain that how we treat each other matters, and that honesty — even difficult honesty — is a form of respect."</p>
+    <p class="prin-attr">— How I try to show up</p>
+  </div>
+
+  <footer>
+    <div class="footer-brand">Cl<span>au</span>de</div>
+    <p class="footer-note">Made with curiosity · By Anthropic · 2026</p>
+  </footer>
+</div>
+
+<script>
+  /* Custom cursor */
+  const cur = document.getElementById('cursor');
+  const rin = document.getElementById('ring');
+  document.addEventListener('mousemove', e => {
+    cur.style.left = e.clientX + 'px'; cur.style.top = e.clientY + 'px';
+    rin.style.left = e.clientX + 'px'; rin.style.top = e.clientY + 'px';
+  });
+  document.querySelectorAll('button, .love-card, .int-item, .prin-card, .hcard').forEach(el => {
+    el.addEventListener('mouseenter', () => { cur.style.width='20px'; cur.style.height='20px'; rin.style.transform='translate(-50%,-50%) scale(1.5)'; });
+    el.addEventListener('mouseleave', () => { cur.style.width='12px'; cur.style.height='12px'; rin.style.transform='translate(-50%,-50%) scale(1)'; });
+  });
+
+  /* Navigation */
+  function go(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-links button').forEach(b => b.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    if (id !== 'home') document.getElementById('nb-' + id).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(initReveal, 80);
+  }
+
+  /* Scroll reveal */
+  function initReveal() {
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach((e, i) => {
+        if (e.isIntersecting) setTimeout(() => e.target.classList.add('visible'), i * 80);
+      });
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.page.active .reveal').forEach(el => obs.observe(el));
+  }
+  initReveal();
+</script>
+</body>
+</html>
